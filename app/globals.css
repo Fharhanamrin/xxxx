@@ -1,26 +1,915 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-inter: Inter, sans-serif;
+  --color-ink: #030711;
+  --color-bluex: #2563EB;
+  --color-line: rgba(255, 255, 255, 0.14);
+  --color-mist: #A1A1AA;
+  --shadow-glass: 0 24px 80px rgba(0, 0, 0, .28), inset 0 1px 1px rgba(255, 255, 255, .10);
+  --shadow-soft: 0 24px 80px rgba(37, 99, 235, .16);
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+/* ============ Flow One: scroll-zoom scene styles ============ */
+    :root {
+      --black: #030711;
+      --white: #ffffff;
+      --glass-black: rgba(0, 0, 0, .72);
+      --film-white: rgba(255, 255, 255, .78);
+      --flow-opacity: 1;
+      --blank-opacity: 0;
+      --blank-scale: .64;
+      --exit-opacity: 0;
+      --scene-brightness: 1;
+      --scene-blur: 0px;
+    }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
+    * {
+      box-sizing: border-box;
+    }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
-}
+    html {
+      scroll-behavior: auto;
+      background: #fff;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100%;
+      font-family: var(--font-body), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #fff;
+      color: var(--black);
+      overflow-x: hidden;
+    }
+
+    /* Scroll area: stage sticky supaya image tetap jadi background, bukan layer floating terpisah. */
+    .scroll-scene {
+      position: relative;
+      height: 360vh;
+      background: #fff;
+    }
+
+    .stage {
+      position: sticky;
+      top: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      isolation: isolate;
+      background: #fff;
+    }
+
+    /* Satu wrapper untuk image + semua motion. Saat zoom, semuanya ikut bentuk image utama. */
+    .scene-zoom {
+      position: absolute;
+      inset: -1%;
+      z-index: 1;
+      overflow: hidden;
+      transform-origin: 74% 43%;
+      will-change: transform, filter;
+      filter: brightness(var(--scene-brightness)) blur(var(--scene-blur));
+    }
+
+    .source-image {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center center;
+      transform: scale(1.015);
+      z-index: 1;
+      user-select: none;
+      pointer-events: none;
+    }
+
+    /* White-film gradation: hanya menyapu background, tidak memisahkan workflow dari image. */
+    .white-film-grade {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 77% 39%, rgba(255, 255, 255, .32) 0%, rgba(255, 255, 255, .18) 24%, transparent 50%),
+        linear-gradient(90deg, rgba(255, 255, 255, .18) 0%, rgba(255, 255, 255, .06) 43%, rgba(255, 255, 255, .22) 100%),
+        linear-gradient(to bottom, rgba(255, 255, 255, .13), rgba(255, 255, 255, .05) 47%, rgba(255, 255, 255, .28));
+      mix-blend-mode: screen;
+      opacity: .95;
+    }
+
+    /* Motion hanya berupa cahaya, glow, mask, dan highlight di atas workflow yang SUDAH ADA di image. */
+    .flow-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: var(--flow-opacity);
+      transition: opacity .15s linear;
+    }
+
+    .ambient-pulse {
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 64% 34%, rgba(255, 255, 255, .42), transparent 18%),
+        radial-gradient(circle at 73% 55%, rgba(255, 255, 255, .30), transparent 21%),
+        radial-gradient(circle at 54% 62%, rgba(255, 255, 255, .22), transparent 18%);
+      opacity: .56;
+      filter: blur(13px);
+      animation: ambientPulse 7s ease-in-out infinite;
+    }
+
+    .top-flow {
+      position: absolute;
+      left: 44.5%;
+      top: 24.2%;
+      width: 44%;
+      height: 20.5%;
+      border-radius: 24px;
+      background: linear-gradient(90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0) 16%,
+          rgba(255, 255, 255, .34) 23%,
+          rgba(255, 255, 255, .88) 28%,
+          rgba(255, 255, 255, .34) 33%,
+          rgba(255, 255, 255, 0) 43%,
+          transparent 100%);
+      background-size: 260% 100%;
+      filter: blur(7px);
+      opacity: .68;
+      animation: flowSweep 5.8s cubic-bezier(.42, 0, .12, 1) infinite;
+      mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, black 8%, black 92%, transparent);
+    }
+
+    .bottom-flow {
+      position: absolute;
+      left: 45.6%;
+      top: 48.7%;
+      width: 39%;
+      height: 28%;
+      border-radius: 32px;
+      background: linear-gradient(90deg,
+          transparent 0%,
+          rgba(255, 255, 255, 0) 10%,
+          rgba(255, 255, 255, .26) 20%,
+          rgba(255, 255, 255, .72) 25%,
+          rgba(255, 255, 255, .26) 31%,
+          rgba(255, 255, 255, 0) 43%,
+          transparent 100%);
+      background-size: 240% 100%;
+      filter: blur(9px);
+      opacity: .46;
+      animation: flowSweep 7.2s cubic-bezier(.42, 0, .12, 1) infinite .65s;
+      mask-image: linear-gradient(90deg, transparent, black 12%, black 82%, transparent);
+      -webkit-mask-image: linear-gradient(90deg, transparent, black 12%, black 82%, transparent);
+    }
+
+    .card-glow {
+      position: absolute;
+      width: 9.2%;
+      height: 20.5%;
+      top: 24.5%;
+      border-radius: 18px;
+      border: 1px solid rgba(255, 255, 255, .32);
+      box-shadow:
+        0 0 0 rgba(255, 255, 255, 0),
+        inset 0 0 0 rgba(255, 255, 255, 0);
+      opacity: 0;
+      animation: cardPulse 5.8s ease-in-out infinite;
+    }
+
+    .card-1 {
+      left: 45.1%;
+      animation-delay: 0s;
+    }
+
+    .card-2 {
+      left: 54.2%;
+      animation-delay: .75s;
+    }
+
+    .card-3 {
+      left: 63.4%;
+      animation-delay: 1.5s;
+    }
+
+    .card-4 {
+      left: 72.5%;
+      animation-delay: 2.25s;
+    }
+
+    .card-5 {
+      left: 81.7%;
+      animation-delay: 3s;
+    }
+
+    .panel-glow {
+      position: absolute;
+      border-radius: 24px;
+      opacity: 0;
+      border: 1px solid rgba(255, 255, 255, .28);
+      animation: panelPulse 7.2s ease-in-out infinite;
+    }
+
+    .panel-builder {
+      left: 45.8%;
+      top: 48.5%;
+      width: 23%;
+      height: 28.4%;
+      animation-delay: .6s;
+    }
+
+    .panel-library {
+      left: 69.8%;
+      top: 48.5%;
+      width: 12.4%;
+      height: 28.4%;
+      animation-delay: 1.45s;
+    }
+
+    .panel-processing {
+      left: 83.2%;
+      top: 48.6%;
+      width: 12.2%;
+      height: 28.4%;
+      animation-delay: 2.2s;
+    }
+
+    .data-spark {
+      position: absolute;
+      width: 10px;
+      height: 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .95);
+      box-shadow: 0 0 24px rgba(255, 255, 255, .9);
+      opacity: 0;
+      filter: blur(.2px);
+      animation: sparkMove 5.8s linear infinite;
+    }
+
+    .spark-1 {
+      top: 34%;
+      left: 46%;
+      animation-delay: 0s;
+    }
+
+    .spark-2 {
+      top: 34%;
+      left: 55%;
+      animation-delay: .75s;
+    }
+
+    .spark-3 {
+      top: 34%;
+      left: 64%;
+      animation-delay: 1.5s;
+    }
+
+    .spark-4 {
+      top: 34%;
+      left: 73%;
+      animation-delay: 2.25s;
+    }
+
+    .spark-5 {
+      top: 34%;
+      left: 82%;
+      animation-delay: 3s;
+    }
+
+    /* Fokus blank putih ikut wrapper scene, jadi terasa masuk ke image, bukan overlay lepas. */
+    .workflow-white-blank {
+      position: absolute;
+      left: 42.5%;
+      top: 18.5%;
+      width: 55.5%;
+      height: 61%;
+      z-index: 4;
+      pointer-events: none;
+      opacity: var(--blank-opacity);
+      transform: scale(var(--blank-scale));
+      transform-origin: 69% 47%;
+      border-radius: 40px;
+      background:
+        radial-gradient(circle at 77% 30%, rgba(255, 255, 255, 1) 0%, rgba(255, 255, 255, .96) 30%, rgba(255, 255, 255, .78) 58%, rgba(255, 255, 255, 0) 76%),
+        linear-gradient(110deg, rgba(255, 255, 255, 0) 0%, rgba(255, 255, 255, .88) 39%, rgba(255, 255, 255, 1) 100%);
+      filter: blur(12px) saturate(1.1);
+      mix-blend-mode: screen;
+      clip-path: polygon(2% 8%, 98% 4%, 100% 46%, 92% 48%,
+          92% 93%, 12% 96%, 9% 63%, 0% 61%);
+      will-change: opacity, transform;
+    }
+
+    .readability-vignette {
+      position: absolute;
+      inset: 0;
+      z-index: 5;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 78% 42%, transparent 0%, rgba(255, 255, 255, .06) 28%, rgba(255, 255, 255, .22) 100%),
+        linear-gradient(90deg, rgba(255, 255, 255, .06) 0%, transparent 42%, rgba(255, 255, 255, .18) 100%);
+      opacity: .72;
+    }
+
+    .white-exit {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+      pointer-events: none;
+      background: #fff;
+      opacity: var(--exit-opacity);
+      will-change: opacity;
+    }
+
+    .scroll-hint {
+      position: fixed;
+      left: 50%;
+      bottom: 28px;
+      z-index: 20;
+      transform: translateX(-50%);
+      padding: 10px 14px;
+      border: 1px solid rgba(0, 0, 0, .12);
+      border-radius: 999px;
+      background: rgba(255, 255, 255, .34);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      color: rgba(0, 0, 0, .58);
+      font-size: 12px;
+      letter-spacing: .08em;
+      text-transform: uppercase;
+      opacity: calc(1 - var(--exit-opacity));
+      pointer-events: none;
+    }
+
+    @keyframes ambientPulse {
+
+      0%,
+      100% {
+        opacity: .36;
+        transform: scale(1);
+      }
+
+      50% {
+        opacity: .78;
+        transform: scale(1.04);
+      }
+    }
+
+    @keyframes flowSweep {
+      0% {
+        background-position: 180% 0;
+        opacity: 0;
+      }
+
+      12% {
+        opacity: .55;
+      }
+
+      58% {
+        opacity: .78;
+      }
+
+      88% {
+        opacity: .18;
+      }
+
+      100% {
+        background-position: -90% 0;
+        opacity: 0;
+      }
+    }
+
+    @keyframes cardPulse {
+
+      0%,
+      12%,
+      100% {
+        opacity: 0;
+        box-shadow: 0 0 0 rgba(255, 255, 255, 0), inset 0 0 0 rgba(255, 255, 255, 0);
+      }
+
+      22%,
+      38% {
+        opacity: .92;
+        box-shadow: 0 0 42px rgba(255, 255, 255, .48), inset 0 0 24px rgba(255, 255, 255, .24);
+      }
+
+      55% {
+        opacity: 0;
+      }
+    }
+
+    @keyframes panelPulse {
+
+      0%,
+      18%,
+      100% {
+        opacity: 0;
+        box-shadow: 0 0 0 rgba(255, 255, 255, 0);
+      }
+
+      35%,
+      58% {
+        opacity: .86;
+        box-shadow: 0 0 50px rgba(255, 255, 255, .34), inset 0 0 26px rgba(255, 255, 255, .14);
+      }
+
+      72% {
+        opacity: 0;
+      }
+    }
+
+    @keyframes sparkMove {
+
+      0%,
+      16%,
+      100% {
+        opacity: 0;
+        transform: translate3d(-20px, 0, 0) scale(.5);
+      }
+
+      22% {
+        opacity: 1;
+        transform: translate3d(0, 0, 0) scale(1);
+      }
+
+      42% {
+        opacity: 0;
+        transform: translate3d(50px, 0, 0) scale(.5);
+      }
+    }
+
+    @media (max-width: 800px) {
+      .scene-zoom {
+        transform-origin: 74% 44%;
+      }
+
+      .source-image {
+        object-position: 65% center;
+      }
+
+      .scroll-scene {
+        height: 330vh;
+      }
+
+      .scroll-hint {
+        bottom: 18px;
+        font-size: 10px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: .001ms !important;
+      }
+
+      .scroll-scene {
+        height: 100vh;
+      }
+    }
+
+/* ============ Flow Two: landing content styles ============ */
+    :root {
+      --black: #030711;
+      --white: #ffffff;
+      --gray: #A1A1AA;
+      --blue: #2563EB;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html {
+      scroll-behavior: smooth;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-body), sans-serif;
+      background: var(--black);
+      color: var(--white);
+      overflow-x: hidden;
+    }
+
+    ::selection {
+      background: rgba(37, 99, 235, .55);
+      color: #fff;
+    }
+
+    /* Full-screen background video */
+    .bg-video {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      z-index: 0;
+      transform: scale(1.02);
+      background: #030711;
+    }
+
+    /* Only blur, no dark gradient */
+    .bottom-blur-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      backdrop-filter: blur(24px);
+      -webkit-backdrop-filter: blur(24px);
+      mask-image: linear-gradient(to top, black 0%, transparent 45%);
+      -webkit-mask-image: linear-gradient(to top, black 0%, transparent 45%);
+    }
+
+    .section-scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(37, 99, 235, .18), transparent 28%),
+        radial-gradient(circle at 80% 65%, rgba(255, 255, 255, .10), transparent 35%),
+        linear-gradient(to bottom, rgba(3, 7, 17, .12), rgba(3, 7, 17, .82));
+    }
+
+    /* Reusable liquid glass */
+    .liquid-glass {
+      background: rgba(255, 255, 255, 0.01);
+      background-blend-mode: luminosity;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      border: none;
+      box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .liquid-glass::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      padding: 1.4px;
+      background: linear-gradient(180deg,
+          rgba(255, 255, 255, 0.45) 0%,
+          rgba(255, 255, 255, 0.15) 20%,
+          rgba(255, 255, 255, 0) 40%,
+          rgba(255, 255, 255, 0) 60%,
+          rgba(255, 255, 255, 0.15) 80%,
+          rgba(255, 255, 255, 0.45) 100%);
+      -webkit-mask:
+        linear-gradient(#fff 0 0) content-box,
+        linear-gradient(#fff 0 0);
+      -webkit-mask-composite: xor;
+      mask-composite: exclude;
+      pointer-events: none;
+    }
+
+    @keyframes blurFadeUp {
+      from {
+        opacity: 0;
+        filter: blur(20px);
+        transform: translateY(40px);
+      }
+
+      to {
+        opacity: 1;
+        filter: blur(0);
+        transform: translateY(0);
+      }
+    }
+
+    .animate-blur-fade-up {
+      animation: blurFadeUp 1s ease-out forwards;
+      opacity: 0;
+    }
+
+    .motion-reveal {
+      opacity: 0;
+      filter: blur(16px);
+      transform: translateY(34px);
+      transition: opacity .85s ease, filter .85s ease, transform .85s ease;
+    }
+
+    .motion-reveal.is-visible {
+      opacity: 1;
+      filter: blur(0);
+      transform: translateY(0);
+    }
+
+    .float-card {
+      animation: floatCard 6s ease-in-out infinite;
+    }
+
+    .float-card:nth-child(2) {
+      animation-delay: -1s;
+    }
+
+    .float-card:nth-child(3) {
+      animation-delay: -2s;
+    }
+
+    .float-card:nth-child(4) {
+      animation-delay: -3s;
+    }
+
+    .float-card:nth-child(5) {
+      animation-delay: -4s;
+    }
+
+    @keyframes floatCard {
+
+      0%,
+      100% {
+        transform: translateY(0);
+      }
+
+      50% {
+        transform: translateY(-14px);
+      }
+    }
+
+    .category-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      opacity: 0;
+      transition: grid-template-rows .45s cubic-bezier(0.22, 1, 0.36, 1), opacity .35s ease;
+    }
+
+    .category-panel.open {
+      grid-template-rows: 1fr;
+      opacity: 1;
+    }
+
+    .category-panel>div {
+      overflow: hidden;
+    }
+
+    .active-category {
+      background: rgba(37, 99, 235, .16) !important;
+      color: #fff !important;
+      box-shadow: 0 0 0 1px rgba(37, 99, 235, .45), 0 18px 60px rgba(37, 99, 235, .16);
+    }
+
+    .code-caret {
+      animation: blink 1s step-end infinite;
+    }
+
+    @keyframes blink {
+      50% {
+        opacity: 0;
+      }
+    }
+
+    .mobile-menu {
+      transform: translateY(-16px);
+      opacity: 0;
+      pointer-events: none;
+      transition: transform .5s ease-out, opacity .5s ease-out;
+    }
+
+    .mobile-menu.open {
+      transform: translateY(0);
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+
+      *,
+      *::before,
+      *::after {
+        animation-duration: .001ms !important;
+        animation-iteration-count: 1 !important;
+        scroll-behavior: auto !important;
+        transition-duration: .001ms !important;
+      }
+
+      .bg-video {
+        display: none;
+      }
+    }
+
+    /* Uploaded background HTML frame — visible, fitted, and not blurred */
+    .uploaded-bg-iframe {
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100vh;
+      border: 0;
+      z-index: 0;
+      pointer-events: none;
+      background: #f5f7f8;
+      filter: none !important;
+      opacity: 1 !important;
+    }
+
+    body {
+      background: #f5f7f8 !important;
+      color: #05070d !important;
+    }
+
+    main {
+      color: #05070d !important;
+    }
+
+    /* Keep the uploaded background clear; remove old blur/darkening layers */
+    .bottom-blur-overlay {
+      display: none !important;
+      backdrop-filter: none !important;
+      -webkit-backdrop-filter: none !important;
+    }
+
+    .section-scrim {
+      background:
+        linear-gradient(90deg, rgba(245, 247, 248, .82) 0%, rgba(245, 247, 248, .32) 42%, rgba(245, 247, 248, .18) 100%),
+        linear-gradient(to bottom, rgba(245, 247, 248, .44), rgba(245, 247, 248, .16)) !important;
+    }
+
+    #hero {
+      background: transparent !important;
+    }
+
+    /* Make landing typography black/readable on the bright uploaded background */
+    .text-black,
+    .text-black\/78,
+    .text-black\/82,
+    .text-black\/86,
+    .text-black\/88,
+    .text-gray-400 {
+      color: #05070d !important;
+    }
+
+    .fill-white {
+      fill: #05070d !important;
+    }
+
+    .liquid-glass {
+      color: #05070d !important;
+      background: rgba(255, 255, 255, 0.68) !important;
+      box-shadow:
+        0 18px 60px rgba(2, 6, 23, .08),
+        inset 0 1px 1px rgba(255, 255, 255, .75) !important;
+      backdrop-filter: blur(2px) !important;
+      -webkit-backdrop-filter: blur(2px) !important;
+    }
+
+    .liquid-glass::before {
+      background: linear-gradient(180deg,
+          rgba(2, 6, 23, .22) 0%,
+          rgba(2, 6, 23, .08) 20%,
+          rgba(2, 6, 23, 0) 45%,
+          rgba(2, 6, 23, 0) 60%,
+          rgba(2, 6, 23, .08) 80%,
+          rgba(2, 6, 23, .22) 100%) !important;
+    }
+
+    .active-category {
+      background: rgba(255, 255, 255, .86) !important;
+      color: #05070d !important;
+      box-shadow:
+        0 0 0 1px rgba(37, 99, 235, .35),
+        0 24px 70px rgba(37, 99, 235, .16) !important;
+    }
+
+    pre,
+    textarea,
+    #outputPreview {
+      background: rgba(255, 255, 255, .72) !important;
+      color: #05070d !important;
+      border-color: rgba(2, 6, 23, .12) !important;
+    }
+
+    textarea::placeholder {
+      color: rgba(5, 7, 13, .55) !important;
+    }
+
+    .bg-black\/35,
+    .bg-black\/25 {
+      background-color: rgba(255, 255, 255, .72) !important;
+    }
+
+    .border-white\/10 {
+      border-color: rgba(2, 6, 23, .12) !important;
+    }
+
+    .bg-white\/10 {
+      background-color: rgba(5, 7, 13, .06) !important;
+    }
+
+    .bg-gray-900\/95 {
+      background-color: rgba(255, 255, 255, .96) !important;
+    }
+
+    .border-gray-800 {
+      border-color: rgba(2, 6, 23, .10) !important;
+    }
+
+    .hover\:bg-gray-800\/50:hover {
+      background-color: rgba(2, 6, 23, .06) !important;
+    }
+
+    .bg-white {
+      background-color: #05070d !important;
+      color: #ffffff !important;
+    }
+
+    .bg-white.text-black,
+    a.bg-white,
+    button.bg-white {
+      background-color: #05070d !important;
+      color: #ffffff !important;
+    }
+
+    .bg-black {
+      background-color: #2563eb !important;
+      color: #ffffff !important;
+    }
+
+    .text-black {
+      color: #05070d !important;
+    }
+
+    .shadow-soft {
+      box-shadow: 0 24px 80px rgba(37, 99, 235, .16) !important;
+    }
+
+    @media (max-width: 900px) {
+      .uploaded-bg-iframe {
+        width: 100vw;
+        height: 100vh;
+      }
+
+      .section-scrim {
+        background:
+          linear-gradient(to bottom, rgba(245, 247, 248, .84), rgba(245, 247, 248, .34)) !important;
+      }
+    }
+
+/* ============ Flow shell wrapper styles ============ */
+    .flow-one-shell {
+      position: relative;
+      z-index: 2;
+    }
+
+    .flow-two-shell {
+      position: relative;
+      z-index: 3;
+      min-height: 100vh;
+      margin-top: -115vh;
+      overflow: visible;
+      background: #f5f7f8;
+    }
+
+    .flow-two-shell>main {
+      opacity: 0;
+      transform: translate3d(0, 9vh, 0);
+      transition:
+        opacity .46s ease,
+        transform .78s cubic-bezier(.22, 1, .36, 1);
+      will-change: opacity, transform;
+    }
+
+    .flow-two-shell.is-visible>main {
+      opacity: 1;
+      transform: translate3d(0, 0, 0);
+    }
+
+    .flow-two-shell .uploaded-bg-iframe {
+      position: sticky !important;
+      top: 0;
+      display: block;
+      width: 100vw !important;
+      height: 100vh !important;
+      min-height: 0;
+      margin-bottom: -100vh;
+    }
+
+    .flow-two-shell header.fixed {
+      position: sticky !important;
+      top: 0 !important;
+    }
+
+    .flow-two-shell #toast.fixed {
+      position: fixed !important;
+    }
+
+    .flow-two-shell>main {
+      position: relative;
+      z-index: 10;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-two-shell>main {
+        opacity: 1;
+        transform: none;
+        transition: none;
+      }
+    }
